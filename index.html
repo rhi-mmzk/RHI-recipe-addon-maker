@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>レシピアドオンメーカー</title>
+  <meta name="description" content="Minecraft 統合版（Bedrock）のレシピアドオンをブラウザだけで作れるツール。他アドオンのカスタムアイテムにも対応。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%235a3a22'/%3E%3Cg fill='%23c69c6d'%3E%3Crect x='1' y='1' width='4' height='4'/%3E%3Crect x='6' y='1' width='4' height='4'/%3E%3Crect x='11' y='1' width='4' height='4'/%3E%3Crect x='1' y='6' width='4' height='4'/%3E%3Crect x='6' y='6' width='4' height='4'/%3E%3Crect x='11' y='6' width='4' height='4'/%3E%3Crect x='1' y='11' width='4' height='4'/%3E%3Crect x='6' y='11' width='4' height='4'/%3E%3Crect x='11' y='11' width='4' height='4'/%3E%3C/g%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>レシピアドオンメーカー</h1>
+        <p class="brand-sub">Minecraft 統合版 / Bedrock Edition</p>
+      </div>
+    </div>
+    <nav class="top-actions">
+      <button class="btn" data-action="open-pack">パック設定</button>
+      <button class="btn" data-action="open-addons">アドオン読込<span class="badge" id="addonBadge" hidden></span></button>
+      <div class="menu-wrap">
+        <button class="btn" data-action="toggle-menu" aria-haspopup="true">ファイル ▾</button>
+        <div class="menu" id="fileMenu" hidden>
+          <button data-action="new-project">新規プロジェクト</button>
+          <button data-action="save-project">プロジェクトを保存（.json）</button>
+          <button data-action="load-project">プロジェクトを開く（.json）</button>
+          <button data-action="export-zip">フォルダ形式で書き出し（.zip）</button>
+        </div>
+      </div>
+      <button class="btn btn-primary" data-action="export-mcpack">.mcpack を書き出す</button>
+    </nav>
+  </header>
+
+  <main class="layout">
+    <!-- 左：レシピ一覧 -->
+    <aside class="panel recipes-panel">
+      <div class="panel-head">
+        <h2>レシピ</h2>
+        <div class="menu-wrap">
+          <button class="btn btn-small btn-primary" data-action="toggle-add">＋ 追加</button>
+          <div class="menu" id="addMenu" hidden></div>
+        </div>
+      </div>
+      <ul class="recipe-list" id="recipeList"></ul>
+      <div class="pack-summary" id="packSummary"></div>
+    </aside>
+
+    <!-- 中央：エディタ -->
+    <section class="panel editor-panel" id="editor"></section>
+
+    <!-- 右：アイテム一覧 -->
+    <aside class="panel palette-panel">
+      <div class="panel-head">
+        <h2>アイテム</h2>
+        <span class="muted small" id="paletteCount"></span>
+      </div>
+      <div class="palette-controls">
+        <input type="search" id="paletteSearch" placeholder="名前 / ID で検索（例：ダイヤ, stick）" autocomplete="off">
+        <select id="paletteSource"></select>
+      </div>
+      <p class="hint small" id="paletteHint">スロットを選んでからアイテムをクリック。ドラッグ＆ドロップでも置けます。</p>
+      <ul class="palette" id="palette"></ul>
+    </aside>
+  </main>
+
+  <!-- パック設定 -->
+  <dialog id="packDialog" class="dialog">
+    <form method="dialog" class="dialog-body" id="packForm">
+      <h2>パック設定</h2>
+      <div class="form-grid">
+        <label>パック名<input name="name" required></label>
+        <label>作者<input name="author" placeholder="任意"></label>
+        <label class="span2">説明<input name="description"></label>
+        <label>名前空間（namespace）<input name="namespace" pattern="[a-z0-9_]+" required title="半角英小文字・数字・_"></label>
+        <label>バージョン<input name="version" pattern="\d+\.\d+\.\d+" placeholder="1.0.0"></label>
+        <label>最低エンジンバージョン<input name="minEngine" pattern="\d+\.\d+\.\d+" placeholder="1.21.0"></label>
+        <label>レシピの format_version<input name="formatVersion" placeholder="1.20.80"></label>
+      </div>
+      <p class="hint small">レシピ ID は <code>名前空間:レシピ名</code> になります。解放条件（unlock）を使うので最低エンジンバージョンは 1.20.30 以上にしてください。</p>
+
+      <h3>パックアイコン</h3>
+      <div class="icon-row">
+        <canvas id="iconPreview" width="128" height="128"></canvas>
+        <div class="stack">
+          <label class="btn btn-small file-btn">画像を選ぶ<input type="file" id="iconInput" accept="image/png,image/jpeg,image/webp" hidden></label>
+          <button type="button" class="btn btn-small" data-action="icon-auto">自動生成に戻す</button>
+          <span class="muted small">未指定なら自動生成のアイコンを入れます</span>
+        </div>
+      </div>
+
+      <h3>依存関係</h3>
+      <div id="depList" class="dep-list"></div>
+      <p class="hint small">カスタムアイテムを使う場合、元のアドオンを依存関係に入れておくと、そのアドオン無しでワールドに適用されるのを防げます。</p>
+
+      <details class="small">
+        <summary>UUID</summary>
+        <div class="uuid-box">
+          <div>header: <code id="uuidHeader"></code></div>
+          <div>module: <code id="uuidModule"></code></div>
+          <button type="button" class="btn btn-small" data-action="regen-uuid">UUID を作り直す</button>
+          <p class="hint small">別のパックとして配布したいときだけ作り直してください。更新版を出すときは同じ UUID のままバージョンを上げます。</p>
+        </div>
+      </details>
+
+      <div class="dialog-actions">
+        <button class="btn" value="cancel" formnovalidate>キャンセル</button>
+        <button class="btn btn-primary" value="ok">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- アドオン読込 -->
+  <dialog id="addonDialog" class="dialog dialog-wide">
+    <div class="dialog-body">
+      <h2>他のアドオンを読み込む</h2>
+      <p class="hint">カスタムアイテム・ブロック・スポーンエッグ・カスタム作業台のタグを取り出して、アイテム一覧に追加します。ファイルはブラウザ内だけで処理され、どこにも送信されません。</p>
+      <div class="dropzone" id="dropzone" tabindex="0">
+        <strong>.mcaddon / .mcpack / .zip をここにドロップ</strong>
+        <span class="muted">ビヘイビアパックとリソースパックを両方入れると、アイコンと日本語名も取り込めます</span>
+        <div class="row">
+          <label class="btn btn-small file-btn">ファイルを選ぶ<input type="file" id="addonFiles" accept=".mcaddon,.mcpack,.zip" multiple hidden></label>
+          <label class="btn btn-small file-btn">フォルダを選ぶ<input type="file" id="addonFolder" webkitdirectory multiple hidden></label>
+        </div>
+      </div>
+      <div id="importStatus" class="small"></div>
+      <div id="addonList" class="addon-list"></div>
+
+      <h3>ID を手入力で追加</h3>
+      <form class="manual-row" id="manualForm">
+        <input name="id" placeholder="例：mypack:ruby" required pattern="[a-z0-9_.\-]+:[a-z0-9_.\-/]+">
+        <input name="name" placeholder="表示名（任意）">
+        <input name="stack" type="number" min="1" max="64" value="64" title="最大スタック数">
+        <button class="btn btn-small btn-primary">追加</button>
+      </form>
+      <div class="dialog-actions">
+        <button class="btn" data-action="close-addons">閉じる</button>
+      </div>
+    </div>
+  </dialog>
+
+  <input type="file" id="projectInput" accept=".json,application/json" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="lib/jszip.min.js"></script>
+  <script src="js/data/vanilla-items.js"></script>
+  <script src="js/data/vanilla-tags.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/importer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
