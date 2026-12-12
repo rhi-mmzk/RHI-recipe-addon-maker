@@ -652,6 +652,12 @@
 
     // パック設定
     $("#packForm").addEventListener("submit", onPackSubmit);
+    $("#presetSelect").addEventListener("change", (e) => {
+      const f = $("#packForm");
+      const v = e.target.value;
+      if (v === "compat") { f.elements.minEngine.value = "1.14.0"; f.elements.formatVersion.value = "1.12"; }
+      if (v === "latest") { f.elements.minEngine.value = "1.21.0"; f.elements.formatVersion.value = "1.20.80"; }
+    });
     $("#iconInput").addEventListener("change", onIconInput);
     $("#projectInput").addEventListener("change", onProjectInput);
 
@@ -930,6 +936,7 @@
     const p = state.project.pack;
     const f = $("#packForm");
     for (const k of ["name", "author", "description", "namespace", "version", "minEngine", "formatVersion"]) f.elements[k].value = p[k] || "";
+    $("#presetSelect").value = "";
     $("#uuidHeader").textContent = p.uuidHeader;
     $("#uuidModule").textContent = p.uuidModule;
     renderDeps();

@@ -143,7 +143,15 @@
   }
   RM.listIngredients = listIngredients;
 
-  function buildUnlock(r) {
+  RM.verCmp = function (a, b) {
+    const x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number);
+    for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d < 0 ? -1 : 1; }
+    return 0;
+  };
+
+  function buildUnlock(r, fv) {
+    // unlock は 1.20.10 以降の形式でのみ書く（古い形式では不明キーとしてエラーになることがある）
+    if (RM.verCmp(fv, "1.20.10") < 0) return undefined;
     const u = r.unlock || { mode: "auto" };
     if (u.mode === "none") return undefined;
     if (u.mode === "context") return [{ context: u.context || "AlwaysUnlocked" }];
@@ -187,8 +195,8 @@
       const res = resultDescriptor(r);
       const extras = (r.extraResults || []).filter((e) => e && e.item).map((e) => descriptor(e, { count: Number(e.count) || 1 }));
       body.result = extras.length ? [res, ...extras] : res;
-      if (r.assumeSymmetry === false) body.assume_symmetry = false;
-      const ul = buildUnlock(r);
+      if (r.assumeSymmetry === false && RM.verCmp(fv, "1.20.80") >= 0) body.assume_symmetry = false;
+      const ul = buildUnlock(r, fv);
       if (ul) body.unlock = ul;
       if (prio !== null && !isNaN(prio)) body.priority = prio;
     } else if (r.type === "shapeless" || r.type === "stonecutter") {
@@ -203,7 +211,7 @@
       }
       body.ingredients = merged.map((m) => (m.ing.tag ? { tag: m.ing.tag, ...(m.n > 1 ? { count: m.n } : {}) } : descriptor(m.ing, { count: m.n })));
       body.result = resultDescriptor(r);
-      const ul = buildUnlock(r);
+      const ul = buildUnlock(r, fv);
       if (ul) body.unlock = ul;
       if (prio !== null && !isNaN(prio)) body.priority = prio;
     } else if (r.type === "furnace") {

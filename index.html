@@ -72,6 +72,12 @@
   <dialog id="packDialog" class="dialog">
     <form method="dialog" class="dialog-body" id="packForm">
       <h2>パック設定</h2>
+      <label class="field" style="margin-top:12px"><span>互換プリセット</span>
+        <select id="presetSelect">
+          <option value="">— 選んでバージョン設定を一括変更 —</option>
+          <option value="latest">最新の統合版（1.21.0 / format 1.20.80）</option>
+          <option value="compat">互換モード：Education など古い版向け（1.14.0 / format 1.12 / unlock なし）</option>
+        </select></label>
       <div class="form-grid">
         <label>パック名<input name="name" required></label>
         <label>作者<input name="author" placeholder="任意"></label>
@@ -81,7 +87,7 @@
         <label>最低エンジンバージョン<input name="minEngine" pattern="\d+\.\d+\.\d+" placeholder="1.21.0"></label>
         <label>レシピの format_version<input name="formatVersion" placeholder="1.20.80"></label>
       </div>
-      <p class="hint small">レシピ ID は <code>名前空間:レシピ名</code> になります。解放条件（unlock）を使うので最低エンジンバージョンは 1.20.30 以上にしてください。</p>
+      <p class="hint small">レシピ ID は <code>名前空間:レシピ名</code> になります。format_version が 1.20.10 未満のときは unlock を出力しません。古い版（Education など）で動かないときは「互換モード」を試してください。</p>
 
       <h3>パックアイコン</h3>
       <div class="icon-row">
